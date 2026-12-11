@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>银白星尘圣诞贺卡</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;padding:0 24px;background:#080e25;color:#e9f7ff;font:16px system-ui;text-align:center}</style>
+<p id="status" role="status">正在打开圣诞贺卡…</p>
+<script>
+(async()=>{
+ const status=document.querySelector('#status');
+ const shareKey=location.hash.slice(1);
+ if(!/^[A-Za-z0-9_-]{43}$/.test(shareKey)){
+   status.textContent='请打开收到的完整贺卡链接。';
+   return;
+ }
+ try{
+   const keyBytes=Uint8Array.from(atob(shareKey.replace(/-/g,'+').replace(/_/g,'/')+'='),letter=>letter.charCodeAt(0));
+   const response=await fetch('./card.bin',{referrerPolicy:'no-referrer'});
+   if(!response.ok) throw new Error('Card unavailable');
+   const bytes=new Uint8Array(await response.arrayBuffer());
+   const key=await crypto.subtle.importKey('raw',keyBytes,'AES-GCM',false,['decrypt']);
+   const html=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12)},key,bytes.subarray(12));
+   document.open();
+   document.write(new TextDecoder().decode(html));
+   document.close();
+ }catch{
+   status.textContent='贺卡暂时打不开，请确认链接完整后用系统浏览器重试。';
+ }
+})();
+</script></html>
